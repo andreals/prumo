@@ -19,11 +19,13 @@ import (
 	"prumo/internal/budgets"
 	"prumo/internal/categorizer"
 	"prumo/internal/config"
+	"prumo/internal/crypto"
 	"prumo/internal/fileparser"
 	"prumo/internal/ingestion"
 	"prumo/internal/insights"
 	"prumo/internal/normalizer"
 	"prumo/internal/notifications"
+	"prumo/internal/pluggy"
 )
 
 func main() {
@@ -45,17 +47,19 @@ func main() {
 	}
 	defer pool.Close()
 
-	workers := river.NewWorkers()
-	river.AddWorker(workers, &ingestion.SyncWorker{Logger: logger})
-	river.AddWorker(workers, &fileparser.Worker{Logger: logger})
-	river.AddWorker(workers, &normalizer.Worker{Logger: logger})
-	river.AddWorker(workers, &categorizer.Worker{Logger: logger})
-	river.AddWorker(workers, &budgets.Worker{Logger: logger})
-	river.AddWorker(workers, &insights.Worker{Logger: logger})
-	river.AddWorker(workers, &notifications.BudgetThresholdWorker{Logger: logger})
-	river.AddWorker(workers, &notifications.ConnectionStatusWorker{Logger: logger})
-	river.AddWorker(workers, &notifications.BillDueWorker{Logger: logger})
+	box, err := crypto.NewBox(cfg.EncryptionKey)
+	if err != nil {
+		logger.Error("encryption key (ENCRYPTION_KEY)", "err", err)
+		os.Exit(1)
+	}
+	pluggyClient := pluggy.NewClient(cfg.PluggyClientID, cfg.PluggyClientSecret)
 
+	// workers and riverClient reference each other — ingestion.SyncWorker
+	// needs the client itself to InsertTx bill.updated/transaction.raw_received
+	// jobs in the same DB transaction as its own writes. Registering a
+	// worker into `workers` after the client exists is fine; all that
+	// matters is everything's registered before Start().
+	workers := river.NewWorkers()
 	riverClient, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 10},
@@ -67,6 +71,22 @@ func main() {
 		logger.Error("river client", "err", err)
 		os.Exit(1)
 	}
+
+	river.AddWorker(workers, &ingestion.SyncWorker{
+		Logger: logger,
+		Pool:   pool,
+		River:  riverClient,
+		Pluggy: pluggyClient,
+		Box:    box,
+	})
+	river.AddWorker(workers, &fileparser.Worker{Logger: logger})
+	river.AddWorker(workers, &normalizer.Worker{Logger: logger, Pool: pool, River: riverClient})
+	river.AddWorker(workers, &categorizer.Worker{Logger: logger})
+	river.AddWorker(workers, &budgets.Worker{Logger: logger})
+	river.AddWorker(workers, &insights.Worker{Logger: logger})
+	river.AddWorker(workers, &notifications.BudgetThresholdWorker{Logger: logger})
+	river.AddWorker(workers, &notifications.ConnectionStatusWorker{Logger: logger})
+	river.AddWorker(workers, &notifications.BillDueWorker{Logger: logger})
 
 	logger.Info("worker starting")
 	if err := riverClient.Start(ctx); err != nil {

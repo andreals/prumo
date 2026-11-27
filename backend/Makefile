@@ -1,6 +1,7 @@
 GOOSE_VERSION := v3.30.2
 RIVER_VERSION := v0.51.2
 DATABASE_URL ?= postgres://prumo:prumo@localhost:5433/prumo?sslmode=disable
+API_DATABASE_URL ?= postgres://prumo_app:prumo_app_dev_only@localhost:5433/prumo?sslmode=disable
 
 .PHONY: dev-up dev-down migrate-up migrate-down river-migrate-up gqlgen run-api run-worker run-cron test lint
 
@@ -25,7 +26,7 @@ gqlgen: ## Regenerate GraphQL server code from internal/graph/schema.graphqls
 	go run github.com/99designs/gqlgen generate
 
 run-api:
-	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/api
+	DATABASE_URL="$(DATABASE_URL)" API_DATABASE_URL="$(API_DATABASE_URL)" go run ./cmd/api
 
 run-worker:
 	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/worker

@@ -47,6 +47,7 @@ jobs:
       - run: go test ./...
         env:
           DATABASE_URL: postgres://prumo:prumo@localhost:5432/prumo?sslmode=disable
+          API_DATABASE_URL: postgres://prumo_app:prumo_app_dev_only@localhost:5432/prumo?sslmode=disable
 
   app:
     runs-on: ubuntu-latest

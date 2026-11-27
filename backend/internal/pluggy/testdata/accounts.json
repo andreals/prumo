@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "id": "account-checking-1",
+      "itemId": "item-123",
+      "type": "BANK",
+      "subtype": "CHECKING_ACCOUNT",
+      "number": "0001-1",
+      "name": "Conta corrente",
+      "balance": 12480.35,
+      "currencyCode": "BRL"
+    },
+    {
+      "id": "account-credit-1",
+      "itemId": "item-123",
+      "type": "CREDIT",
+      "subtype": "CREDIT_CARD",
+      "number": "4417",
+      "name": "Cartão Nubank",
+      "balance": -3412.80,
+      "currencyCode": "BRL",
+      "creditData": {
+        "level": "GOLD",
+        "brand": "MASTERCARD",
+        "balanceCloseDate": "2026-12-03",
+        "balanceDueDate": "2026-12-10",
+        "availableCreditLimit": 6587.20,
+        "creditLimit": 10000.00,
+        "minimumPayment": 341.28
+      }
+    }
+  ]
+}

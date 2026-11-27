@@ -37,7 +37,13 @@ func main() {
 
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if cfg.APIDatabaseURL == cfg.DatabaseURL {
+		logger.Warn("API_DATABASE_URL not set — falling back to DATABASE_URL (the table-owner role), " +
+			"which means Postgres RLS household isolation is NOT enforced. Run migrations/00002_app_role.sql " +
+			"and set API_DATABASE_URL to the prumo_app role before this reaches anything but a scratch local db.")
+	}
+
+	pool, err := pgxpool.New(ctx, cfg.APIDatabaseURL)
 	if err != nil {
 		logger.Error("db connect", "err", err)
 		os.Exit(1)

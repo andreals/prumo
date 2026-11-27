@@ -1,0 +1,23 @@
+{
+  "total": 3,
+  "totalPages": 2,
+  "page": 2,
+  "results": [
+    {
+      "id": "tx-3",
+      "accountId": "account-checking-1",
+      "date": "2026-11-24",
+      "description": "Amazon Marketplace",
+      "descriptionRaw": "AMAZON MKTPLACE 2/5",
+      "amount": -119.80,
+      "type": "DEBIT",
+      "status": "POSTED",
+      "category": "Shopping",
+      "creditCardMetadata": {
+        "installmentNumber": 2,
+        "totalInstallments": 5,
+        "totalAmount": 599.00
+      }
+    }
+  ]
+}

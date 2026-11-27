@@ -8,9 +8,18 @@ import (
 )
 
 type Config struct {
-	Env                string // "dev" | "production"
-	HTTPPort           string
-	DatabaseURL        string // Postgres, private Railway URL in prod
+	Env         string // "dev" | "production"
+	HTTPPort    string
+	DatabaseURL string // owner role — cmd/worker, cmd/cron: legitimately cross-household.
+
+	// APIDatabaseURL is cmd/api's connection, as the non-owner prumo_app
+	// role so Postgres actually enforces the household_isolation RLS
+	// policies (the owner role is exempt from its own table's RLS by
+	// default — see migrations/00002_app_role.sql). Falls back to
+	// DatabaseURL with a loud warning so local dev isn't blocked before
+	// that migration has run, but that fallback must never reach prod.
+	APIDatabaseURL string
+
 	AuthMode           string // "firebase" | "dev" (dev skips real token verification)
 	FirebaseProject    string
 	PluggyClientID     string
@@ -26,6 +35,7 @@ func Load() (*Config, error) {
 		Env:                getEnv("APP_ENV", "dev"),
 		HTTPPort:           getEnv("HTTP_PORT", "8080"),
 		DatabaseURL:        os.Getenv("DATABASE_URL"),
+		APIDatabaseURL:     getEnv("API_DATABASE_URL", os.Getenv("DATABASE_URL")),
 		AuthMode:           getEnv("AUTH_MODE", "dev"),
 		FirebaseProject:    os.Getenv("FIREBASE_PROJECT_ID"),
 		PluggyClientID:     os.Getenv("PLUGGY_CLIENT_ID"),

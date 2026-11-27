@@ -1,0 +1,29 @@
+{
+  "total": 3,
+  "totalPages": 2,
+  "page": 1,
+  "results": [
+    {
+      "id": "tx-1",
+      "accountId": "account-checking-1",
+      "date": "2026-11-27",
+      "description": "Pao de Acucar",
+      "descriptionRaw": "PAO DE ACUCAR SP",
+      "amount": -286.40,
+      "type": "DEBIT",
+      "status": "POSTED",
+      "category": "Groceries"
+    },
+    {
+      "id": "tx-2",
+      "accountId": "account-checking-1",
+      "date": "2026-11-26",
+      "description": "Pix recebido",
+      "descriptionRaw": "PIX RECEBIDO JOAO",
+      "amount": 450.00,
+      "type": "CREDIT",
+      "status": "POSTED",
+      "category": "Income"
+    }
+  ]
+}

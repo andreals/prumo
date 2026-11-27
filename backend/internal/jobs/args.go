@@ -44,7 +44,15 @@ type TransactionRawReceivedArgs struct {
 	AmountCents int64  `json:"amount_cents"`
 	Date        string `json:"date"` // YYYY-MM-DD
 	Description string `json:"description"`
-	Raw         string `json:"raw,omitempty"` // opaque provider payload, stored encrypted
+	Status      string `json:"status,omitempty"` // pending | posted (default posted — file/manual sources have no pending concept)
+	Raw         string `json:"raw,omitempty"`    // opaque provider payload, stored encrypted
+
+	// Structured installment data, when the source gives it to us directly
+	// (Pluggy's creditCardMetadata) instead of it only being embedded in the
+	// description text (OFX/CSV, which the normalizer regex-matches as a
+	// fallback — see internal/normalizer). Zero when not an installment.
+	InstallmentN     int `json:"installment_n,omitempty"`
+	InstallmentTotal int `json:"installment_total,omitempty"`
 }
 
 func (TransactionRawReceivedArgs) Kind() string { return "transaction.raw_received" }
