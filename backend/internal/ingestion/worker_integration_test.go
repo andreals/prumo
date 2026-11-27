@@ -80,7 +80,7 @@ func TestSyncWorkerEndToEnd(t *testing.T) {
 
 	var userID string
 	if err := pool.QueryRow(ctx,
-		`insert into users (household_id, firebase_uid, email) values ($1, $2, $2) returning id`,
+		`insert into users (household_id, firebase_uid, email, name) values ($1, $2, $2, 'Test') returning id`,
 		householdID, "ingestion-test@example.com",
 	).Scan(&userID); err != nil {
 		t.Fatalf("seed user: %v", err)

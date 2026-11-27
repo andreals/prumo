@@ -41,10 +41,16 @@ class _NewBudgetCategorySheetState extends State<_NewBudgetCategorySheet> {
     super.dispose();
   }
 
+  // Accepts "300", "350.21", or "350,21" — treats comma as a decimal
+  // separator rather than stripping it, so typing "350,21" means R$350.21,
+  // not R$35.021 (stripping punctuation entirely and multiplying by 100
+  // double-counts the cents that were already typed).
   int? get _limitCents {
-    final digitsOnly = _limitController.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digitsOnly.isEmpty) return null;
-    return int.parse(digitsOnly) * 100;
+    final raw = _limitController.text.trim().replaceAll(',', '.');
+    if (raw.isEmpty) return null;
+    final value = double.tryParse(raw);
+    if (value == null || value <= 0) return null;
+    return (value * 100).round();
   }
 
   bool get _canSave =>
@@ -103,10 +109,10 @@ class _NewBudgetCategorySheetState extends State<_NewBudgetCategorySheet> {
           const SizedBox(height: 8),
           TextField(
             controller: _limitController,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'ex.: 300',
+              hintText: 'ex.: 300 ou 300,50',
               filled: true,
               fillColor: AppColors.background,
               border: OutlineInputBorder(

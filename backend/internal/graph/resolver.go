@@ -1,6 +1,13 @@
 package graph
 
 // THIS CODE WILL BE UPDATED WITH SCHEMA CHANGES. PREVIOUS IMPLEMENTATION FOR SCHEMA CHANGES WILL BE KEPT IN THE COMMENT SECTION. IMPLEMENTATION FOR UNCHANGED SCHEMA WILL BE KEPT.
+//
+// gqlgen regenerates the `Resolver` struct itself from scratch on every
+// `make gqlgen` run — it does NOT merge custom fields into it, unlike
+// method bodies. If a future regen leaves `type Resolver struct{}` here
+// with Pool/River stripped (and the old version pasted into a "!!! WARNING
+// !!!" comment block at the end of the file), re-apply this block and
+// delete that comment; nothing else in this file should need to change.
 
 import (
 	"context"
@@ -9,11 +16,11 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
 	authpkg "prumo/internal/auth"
+	dbpkg "prumo/internal/db"
 	"prumo/internal/graph/model"
 	"prumo/internal/jobs"
 )
@@ -21,8 +28,17 @@ import (
 // Resolver holds everything resolvers need to talk to the rest of the
 // backend. It is intentionally thin — business logic belongs in the
 // internal/<domain> packages, not here.
+//
+// Every query against a household-scoped table MUST go through
+// Pool.WithHousehold (internal/db) so RLS's household_isolation policy
+// actually applies — this isn't optional defense in depth, it's the entire
+// isolation boundary now that cmd/api connects as the non-owner prumo_app
+// role (see migrations/00002_app_role.sql). A plain r.Pool.Query/QueryRow
+// against transactions/accounts/budgets/bills/connections/etc. will just
+// silently return zero rows, because current_setting('app.household_id')
+// was never set for that query.
 type Resolver struct {
-	Pool  *pgxpool.Pool
+	Pool  *dbpkg.Pool
 	River *river.Client[pgx.Tx]
 }
 
@@ -64,20 +80,26 @@ func (r *mutationResolver) RequestSync(ctx context.Context, connectionID *string
 	if connectionID != nil {
 		connectionIDs = []string{*connectionID}
 	} else {
-		rows, err := r.Pool.Query(ctx,
-			`select id from connections where household_id = $1 and provider = 'pluggy' and status = 'ok'`,
-			user.HouseholdID,
-		)
-		if err != nil {
-			return false, fmt.Errorf("list connections: %w", err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
-				return false, err
+		err := r.Pool.WithHousehold(ctx, user.HouseholdID, func(ctx context.Context, tx dbpkg.Tx) error {
+			rows, err := tx.Query(ctx,
+				`select id from connections where household_id = $1 and provider = 'pluggy' and status = 'ok'`,
+				user.HouseholdID,
+			)
+			if err != nil {
+				return fmt.Errorf("list connections: %w", err)
 			}
-			connectionIDs = append(connectionIDs, id)
+			defer rows.Close()
+			for rows.Next() {
+				var id string
+				if err := rows.Scan(&id); err != nil {
+					return err
+				}
+				connectionIDs = append(connectionIDs, id)
+			}
+			return rows.Err()
+		})
+		if err != nil {
+			return false, err
 		}
 	}
 
@@ -128,20 +150,27 @@ func (r *queryResolver) Me(ctx context.Context) (*User, error) {
 	return &User{
 		ID:          user.ID,
 		Email:       user.Email,
+		Name:        user.Name,
 		HouseholdID: user.HouseholdID,
 	}, nil
 }
 
 // Home is the resolver for the home field.
 func (r *queryResolver) Home(ctx context.Context, month model.Month) (*HomeView, error) {
-	// TODO(sprint-2): saldo consolidado + faturas abertas + top orçamentos + últimas transações.
-	return nil, errNotImplemented
+	user, err := authpkg.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return loadHomeView(ctx, r.Pool, user, month)
 }
 
 // Transactions is the resolver for the transactions field.
 func (r *queryResolver) Transactions(ctx context.Context, filter *TransactionFilter, after *string, first *int) (*TransactionConnection, error) {
-	// TODO(sprint-2): cursor-paginated feed with filters.
-	return nil, errNotImplemented
+	user, err := authpkg.FromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return loadTransactions(ctx, r.Pool, user, filter, after, first)
 }
 
 // Cards is the resolver for the cards field.
@@ -176,30 +205,36 @@ func (r *queryResolver) Connections(ctx context.Context) ([]*Connection, error) 
 		return nil, err
 	}
 
-	rows, err := r.Pool.Query(ctx,
-		`select id, provider, status, last_synced_at from connections where household_id = $1 order by created_at`,
-		user.HouseholdID,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("list connections: %w", err)
-	}
-	defer rows.Close()
-
 	var out []*Connection
-	for rows.Next() {
-		var (
-			id, provider, status string
-			lastSyncedAt         *string
+	err = r.Pool.WithHousehold(ctx, user.HouseholdID, func(ctx context.Context, tx dbpkg.Tx) error {
+		rows, err := tx.Query(ctx,
+			`select id, provider, status, last_synced_at from connections where household_id = $1 order by created_at`,
+			user.HouseholdID,
 		)
-		if err := rows.Scan(&id, &provider, &status, &lastSyncedAt); err != nil {
-			return nil, err
+		if err != nil {
+			return fmt.Errorf("list connections: %w", err)
 		}
-		out = append(out, &Connection{
-			ID:           id,
-			Provider:     ConnectionProvider(strings.ToUpper(provider)),
-			Status:       ConnectionStatus(strings.ToUpper(status)),
-			LastSyncedAt: lastSyncedAt,
-		})
+		defer rows.Close()
+
+		for rows.Next() {
+			var (
+				id, provider, status string
+				lastSyncedAt         *string
+			)
+			if err := rows.Scan(&id, &provider, &status, &lastSyncedAt); err != nil {
+				return err
+			}
+			out = append(out, &Connection{
+				ID:           id,
+				Provider:     ConnectionProvider(strings.ToUpper(provider)),
+				Status:       ConnectionStatus(strings.ToUpper(status)),
+				LastSyncedAt: lastSyncedAt,
+			})
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
 }

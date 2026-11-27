@@ -13,10 +13,10 @@ app/       Flutter — iOS/Android
 
 ## Status
 
-**Backend — Sprint 0 e 1 funcionam de ponta a ponta:**
+**Backend — Sprint 0, 1 e boa parte do 2 funcionam de ponta a ponta:**
 - Login (Google via Firebase, ou "modo dev" sem Firebase configurado) → API
   verifica o token → query `me` resolve o household no Postgres com RLS
-  **de verdade** (ver "RLS" abaixo — isso exigiu uma correção depois do
+  **de verdade** (ver "RLS" abaixo — isso exigiu duas correções depois do
   Sprint 0). `connections` e `requestSync` são reais.
 - **Ingestão (Sprint 1):** cliente Go da Pluggy (auth, items, accounts,
   transactions paginadas) com testes sobre respostas gravadas
@@ -27,8 +27,15 @@ app/       Flutter — iOS/Android
   (por `source_tx_id` ou, no caminho OFX/CSV sem id, por hash), detecta
   parcelas e faz upsert. Testado de ponta a ponta contra um Postgres real e
   um servidor Pluggy fake (`internal/ingestion/worker_integration_test.go`).
-- O resto do schema GraphQL (`home`, `transactions`, `cards`, `budgets`,
-  `categorize`, ...) está gerado e tipado, mas os resolvers retornam "not
+- **`home(month)` e `transactions(filter, after)` (Sprint 2):** reais —
+  saldo consolidado (respeitando contas `is_private`), entrou/saiu no mês,
+  nº de bancos + horário do último sync, contador de revisão, faturas
+  abertas, top 3 orçamentos, últimas transações; `transactions` com
+  paginação por cursor (`date,id`) e os filtros de `TransactionFilter`.
+  Validado contra Postgres real com dados semeados à mão (ver
+  `internal/graph/home.go`/`transactions.go`).
+- O resto do schema GraphQL (`cards`, `bill`, `budgets`, `categorize`,
+  `upsertBudget`, ...) está gerado e tipado, mas os resolvers retornam "not
   implemented" — cada um tem um `// TODO(sprint-N)` apontando pra spec.
   `fileparser`, `categorizer`, `budgets`, `insights`, `notifications` ainda
   são só stubs com `Worker.Work` que loga.
@@ -36,20 +43,34 @@ app/       Flutter — iOS/Android
 **App Flutter — as 5 telas do design handoff** (`app/docs/design-handoff/`),
 incluindo os itens que o handoff deixou "em aberto" (Notificações, Filtros,
 Importar OFX/CSV, "+ Nova categoria"), com tema claro/escuro e badges de
-banco. Tudo roda contra repositórios fake com a mesma forma das queries
-GraphQL — trocar para a API real é Sprint 2 (ver `app/lib/data/providers.dart`).
+banco. **A tela Início já usa a API real** (`GraphQLHomeRepository`); as
+outras quatro continuam em repositórios fake com a mesma forma das queries
+GraphQL até seus resolvers existirem (ver `app/lib/data/providers.dart`).
 
-### RLS: correção de segurança do Sprint 0
+### RLS: duas correções de segurança depois do Sprint 0
 
-O dono de uma tabela no Postgres **ignora RLS por padrão** — a role `prumo`
-(que roda as migrations) era dona de todas as tabelas, então as policies de
-`household_isolation` do Sprint 0 nunca estavam realmente ativas para ela.
-`migrations/00002_app_role.sql` cria uma role separada, `prumo_app`, sem essa
-isenção; `cmd/api` agora conecta com ela (`API_DATABASE_URL`), não com a
-`DATABASE_URL` de dono usada por `cmd/worker`/`cmd/cron` (que legitimamente
-precisam ver todos os households). `internal/db/rls_test.go` teria pego esse
-bug — ele compara as duas roles diretamente e falha se a role errada vazar
-dado entre households.
+1. **O dono de uma tabela no Postgres ignora RLS por padrão** — a role
+   `prumo` (que roda as migrations) era dona de todas as tabelas, então as
+   policies de `household_isolation` do Sprint 0 nunca estavam realmente
+   ativas para ela. `migrations/00002_app_role.sql` cria uma role separada,
+   `prumo_app`, sem essa isenção; `cmd/api` agora conecta com ela
+   (`API_DATABASE_URL`), não com a `DATABASE_URL` de dono usada por
+   `cmd/worker`/`cmd/cron` (que legitimamente precisam ver todos os
+   households). `internal/db/rls_test.go` prova a diferença entre as duas
+   roles lendo a mesma categoria de dois households.
+2. **Consequência direta da correção acima:** toda query que não passa
+   explicitamente por `db.Pool.WithHousehold` (que faz um
+   `set_config('app.household_id', ...)` dentro da transação) agora volta
+   vazia sob `prumo_app` — RLS filtra tudo quando esse setting nunca foi
+   definido. Isso pegou até os resolvers "prontos" do Sprint 0
+   (`connections`, `requestSync`), que só funcionavam por acidente enquanto
+   a API usava a role dona. Toda query em `internal/graph` agora passa por
+   `WithHousehold`.
+3. **E uma pegadinha adicional:** `users` não pode ter RLS, porque é
+   exatamente essa tabela que `internal/auth.PostgresUserResolver` consulta
+   para *descobrir* o `household_id` em primeiro lugar — ovo e galinha.
+   `migrations/00005_users_no_rls.sql` desliga RLS só nela;
+   `internal/auth/resolver_test.go` é o teste de regressão.
 
 ## Backend
 
@@ -116,10 +137,11 @@ internal/
   budgets      budget_spend + alertas 80/100%                        — Sprint 5
   insights     resumo do mês                                         — (fora do MVP)
   notifications push via FCM                                         — Sprint 5/6
-migrations/    schema (goose) — households, users, connections, accounts
-               (+ source_account_id p/ upsert da Pluggy), credit_cards, bills,
-               transactions, categories, rules, budgets, budget_spend, RLS
-               por household_id + a role prumo_app que a faz valer
+migrations/    schema (goose) — households, users (nome de exibição, sem RLS —
+               ver seção RLS), connections, accounts (+ source_account_id p/
+               upsert da Pluggy), credit_cards, bills, transactions,
+               categories, rules, budgets, budget_spend; RLS por
+               household_id + a role prumo_app que a faz valer
 ```
 
 ### Decisão pendente: fan-out de eventos com múltiplos consumidores
@@ -167,12 +189,13 @@ lib/
     widgets   componentes do design system (AppCard, FilterPill, ...)
   data/
     models         shape das queries GraphQL (Home, Transações, Cartão, Orçamento, Conexões)
-    repositories    um Fake*Repository por tela — trocar por GraphQL é Sprint 2
+    repositories    GraphQLHomeRepository (real) + um Fake*Repository por
+                    tela restante — trocar por GraphQL é o resto do Sprint 2/3
     providers.dart  Riverpod: liga cada tela ao seu repositório
   features/
     auth            login
-    home            saldo/faturas/orçamento/transações — tela cheia
-    transactions    feed + revisão + filtros + importar
+    home            saldo/faturas/orçamento/transações — real, API GraphQL
+    transactions    feed + revisão + filtros + importar — fake (precisa do categorizer, Sprint 3)
     cards           fatura + parcelas futuras + logo do banco
     budgets         orçamento + "+ nova categoria"
     connections     conexões por titular + importar — sem bottom nav
@@ -187,16 +210,20 @@ Postgres de serviço, e `flutter analyze/test`, em paralelo.
 ## Validado até agora
 
 - `go build/vet/test` e `flutter analyze/test`, sempre.
-- Fluxo de login/`me`/`connections`/`requestSync` contra Postgres real, com o
-  worker consumindo o job inserido.
 - **RLS de verdade:** `internal/db/rls_test.go` compara a role `prumo`
   (dono — vaza) com `prumo_app` (não-dono — isola) lendo a mesma categoria de
-  dois households diferentes.
+  dois households diferentes; `internal/auth/resolver_test.go` prova que o
+  bootstrap de login funciona sob `prumo_app` sem `app.household_id` prévio.
 - **Ingestão Sprint 1 de ponta a ponta:** `internal/ingestion/worker_integration_test.go`
   roda `SyncWorker.Work` contra Postgres real + um servidor Pluggy fake
   (fixtures de `internal/pluggy/testdata`) e confirma: 2 contas upsertadas, 1
   fatura criada, 3 jobs `transaction.raw_received` enfileirados, status da
   conexão atualizado.
+- **`home`/`transactions` de ponta a ponta:** Postgres real (role `prumo_app`)
+  + API rodando + app Flutter de verdade no Chrome, com household/contas/
+  transações/orçamento semeados à mão — saldo, faturas, orçamento e feed
+  batendo exatamente com os números semeados, incluindo paginação por cursor
+  e o filtro `needsReview`.
 - As 5 telas do app, incluindo os fluxos "em aberto", testadas visualmente no
   Chrome (light e dark, com e sem filtros ativos).
 

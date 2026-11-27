@@ -76,7 +76,13 @@ type CreditCard struct {
 
 type HomeView struct {
 	Month                    model.Month    `json:"month"`
+	GreetingName             string         `json:"greetingName"`
 	ConsolidatedBalanceCents model.Cents    `json:"consolidatedBalanceCents"`
+	IncomeCents              model.Cents    `json:"incomeCents"`
+	ExpenseCents             model.Cents    `json:"expenseCents"`
+	InstitutionsCount        int            `json:"institutionsCount"`
+	LastSyncedAt             *string        `json:"lastSyncedAt,omitempty"`
+	NeedsReviewCount         int            `json:"needsReviewCount"`
 	OpenBills                []*Bill        `json:"openBills"`
 	TopBudgets               []*Budget      `json:"topBudgets"`
 	RecentTransactions       []*Transaction `json:"recentTransactions"`
@@ -179,6 +185,7 @@ type UpsertRuleInput struct {
 type User struct {
 	ID          string `json:"id"`
 	Email       string `json:"email"`
+	Name        string `json:"name"`
 	HouseholdID string `json:"householdId"`
 }
 

@@ -1,9 +1,11 @@
-// Wires every screen to its *Fake* repository. Swapping to the real GraphQL
-// API later means adding a GraphQL-backed implementation of each abstract
-// repository and changing only the `Provider<XRepository>` line below — the
-// screens never construct a repository themselves.
+// Wires every screen to its repository. Each one is either real (backed by
+// the GraphQL API) or *Fake* (hardcoded, matching the design exactly) —
+// Home is real as of Sprint 2; the rest stay fake until their resolvers
+// exist server-side (see the comment on each Fake*Repository for which
+// sprint that is).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/graphql/graphql_client.dart';
 import 'models/budget_models.dart';
 import 'models/card_models.dart';
 import 'models/connections_models.dart';
@@ -13,12 +15,14 @@ import 'models/review_models.dart';
 import 'repositories/budgets_repository.dart';
 import 'repositories/cards_repository.dart';
 import 'repositories/connections_repository.dart';
+import 'repositories/graphql_home_repository.dart';
 import 'repositories/home_repository.dart';
 import 'repositories/notifications_repository.dart';
 import 'repositories/transactions_repository.dart';
 
-final homeRepositoryProvider =
-    Provider<HomeRepository>((ref) => FakeHomeRepository());
+final homeRepositoryProvider = Provider<HomeRepository>((ref) {
+  return GraphQLHomeRepository(ref.watch(graphqlClientProvider));
+});
 final transactionsRepositoryProvider =
     Provider<TransactionsRepository>((ref) => FakeTransactionsRepository());
 final cardsRepositoryProvider =

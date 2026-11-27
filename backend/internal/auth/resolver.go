@@ -22,9 +22,9 @@ func NewPostgresUserResolver(pool *pgxpool.Pool) *PostgresUserResolver {
 func (r *PostgresUserResolver) Resolve(ctx context.Context, externalUID, email string) (*User, error) {
 	var u User
 	err := r.pool.QueryRow(ctx,
-		`select id, household_id, email from users where firebase_uid = $1 or email = $2 limit 1`,
+		`select id, household_id, email, name from users where firebase_uid = $1 or email = $2 limit 1`,
 		externalUID, email,
-	).Scan(&u.ID, &u.HouseholdID, &u.Email)
+	).Scan(&u.ID, &u.HouseholdID, &u.Email, &u.Name)
 	if err != nil {
 		return nil, fmt.Errorf("auth: resolve user %q: %w", email, err)
 	}

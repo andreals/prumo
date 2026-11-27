@@ -20,6 +20,7 @@ type User struct {
 	ID          string
 	HouseholdID string
 	Email       string
+	Name        string
 }
 
 var ErrNoUser = errors.New("auth: no authenticated user in context")

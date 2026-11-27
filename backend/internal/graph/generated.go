@@ -95,7 +95,13 @@ type ComplexityRoot struct {
 
 	HomeView struct {
 		ConsolidatedBalanceCents func(childComplexity int) int
+		ExpenseCents             func(childComplexity int) int
+		GreetingName             func(childComplexity int) int
+		IncomeCents              func(childComplexity int) int
+		InstitutionsCount        func(childComplexity int) int
+		LastSyncedAt             func(childComplexity int) int
 		Month                    func(childComplexity int) int
+		NeedsReviewCount         func(childComplexity int) int
 		OpenBills                func(childComplexity int) int
 		RecentTransactions       func(childComplexity int) int
 		TopBudgets               func(childComplexity int) int
@@ -185,6 +191,7 @@ type ComplexityRoot struct {
 		Email       func(childComplexity int) int
 		HouseholdID func(childComplexity int) int
 		ID          func(childComplexity int) int
+		Name        func(childComplexity int) int
 	}
 }
 
@@ -455,12 +462,48 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.HomeView.ConsolidatedBalanceCents(childComplexity), true
+	case "HomeView.expenseCents":
+		if e.ComplexityRoot.HomeView.ExpenseCents == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.ExpenseCents(childComplexity), true
+	case "HomeView.greetingName":
+		if e.ComplexityRoot.HomeView.GreetingName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.GreetingName(childComplexity), true
+	case "HomeView.incomeCents":
+		if e.ComplexityRoot.HomeView.IncomeCents == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.IncomeCents(childComplexity), true
+	case "HomeView.institutionsCount":
+		if e.ComplexityRoot.HomeView.InstitutionsCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.InstitutionsCount(childComplexity), true
+	case "HomeView.lastSyncedAt":
+		if e.ComplexityRoot.HomeView.LastSyncedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.LastSyncedAt(childComplexity), true
 	case "HomeView.month":
 		if e.ComplexityRoot.HomeView.Month == nil {
 			break
 		}
 
 		return e.ComplexityRoot.HomeView.Month(childComplexity), true
+	case "HomeView.needsReviewCount":
+		if e.ComplexityRoot.HomeView.NeedsReviewCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HomeView.NeedsReviewCount(childComplexity), true
 	case "HomeView.openBills":
 		if e.ComplexityRoot.HomeView.OpenBills == nil {
 			break
@@ -874,6 +917,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
+	case "User.name":
+		if e.ComplexityRoot.User.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.User.Name(childComplexity), true
 
 	}
 	return 0, false
@@ -1100,8 +1149,20 @@ func (ec *executionContext) childFields_HomeView(ctx context.Context, field grap
 	switch field.Name {
 	case "month":
 		return ec.fieldContext_HomeView_month(ctx, field)
+	case "greetingName":
+		return ec.fieldContext_HomeView_greetingName(ctx, field)
 	case "consolidatedBalanceCents":
 		return ec.fieldContext_HomeView_consolidatedBalanceCents(ctx, field)
+	case "incomeCents":
+		return ec.fieldContext_HomeView_incomeCents(ctx, field)
+	case "expenseCents":
+		return ec.fieldContext_HomeView_expenseCents(ctx, field)
+	case "institutionsCount":
+		return ec.fieldContext_HomeView_institutionsCount(ctx, field)
+	case "lastSyncedAt":
+		return ec.fieldContext_HomeView_lastSyncedAt(ctx, field)
+	case "needsReviewCount":
+		return ec.fieldContext_HomeView_needsReviewCount(ctx, field)
 	case "openBills":
 		return ec.fieldContext_HomeView_openBills(ctx, field)
 	case "topBudgets":
@@ -1222,6 +1283,8 @@ func (ec *executionContext) childFields_User(ctx context.Context, field graphql.
 		return ec.fieldContext_User_id(ctx, field)
 	case "email":
 		return ec.fieldContext_User_email(ctx, field)
+	case "name":
+		return ec.fieldContext_User_name(ctx, field)
 	case "householdId":
 		return ec.fieldContext_User_householdId(ctx, field)
 	}
@@ -2535,6 +2598,29 @@ func (ec *executionContext) fieldContext_HomeView_month(_ context.Context, field
 	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Month")
 }
 
+func (ec *executionContext) _HomeView_greetingName(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_greetingName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.GreetingName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_greetingName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "String")
+}
+
 func (ec *executionContext) _HomeView_consolidatedBalanceCents(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2556,6 +2642,121 @@ func (ec *executionContext) _HomeView_consolidatedBalanceCents(ctx context.Conte
 }
 func (ec *executionContext) fieldContext_HomeView_consolidatedBalanceCents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Cents")
+}
+
+func (ec *executionContext) _HomeView_incomeCents(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_incomeCents(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.IncomeCents, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Cents) graphql.Marshaler {
+			return ec.marshalNCents2prumoᚋinternalᚋgraphᚋmodelᚐCents(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_incomeCents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Cents")
+}
+
+func (ec *executionContext) _HomeView_expenseCents(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_expenseCents(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpenseCents, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Cents) graphql.Marshaler {
+			return ec.marshalNCents2prumoᚋinternalᚋgraphᚋmodelᚐCents(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_expenseCents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Cents")
+}
+
+func (ec *executionContext) _HomeView_institutionsCount(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_institutionsCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.InstitutionsCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_institutionsCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Int")
+}
+
+func (ec *executionContext) _HomeView_lastSyncedAt(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_lastSyncedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastSyncedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_lastSyncedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "String")
+}
+
+func (ec *executionContext) _HomeView_needsReviewCount(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HomeView_needsReviewCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NeedsReviewCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HomeView_needsReviewCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HomeView", field, false, false, "Int")
 }
 
 func (ec *executionContext) _HomeView_openBills(ctx context.Context, field graphql.CollectedField, obj *HomeView) (ret graphql.Marshaler) {
@@ -4295,6 +4496,29 @@ func (ec *executionContext) _User_email(ctx context.Context, field graphql.Colle
 	)
 }
 func (ec *executionContext) fieldContext_User_email(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("User", field, false, false, "String")
+}
+
+func (ec *executionContext) _User_name(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_User_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_User_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("User", field, false, false, "String")
 }
 
@@ -6132,8 +6356,38 @@ func (ec *executionContext) _HomeView(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "greetingName":
+			out.Values[i] = ec._HomeView_greetingName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "consolidatedBalanceCents":
 			out.Values[i] = ec._HomeView_consolidatedBalanceCents(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "incomeCents":
+			out.Values[i] = ec._HomeView_incomeCents(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expenseCents":
+			out.Values[i] = ec._HomeView_expenseCents(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "institutionsCount":
+			out.Values[i] = ec._HomeView_institutionsCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastSyncedAt":
+			out.Values[i] = ec._HomeView_lastSyncedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "needsReviewCount":
+			out.Values[i] = ec._HomeView_needsReviewCount(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -6772,6 +7026,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "email":
 			out.Values[i] = ec._User_email(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._User_name(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

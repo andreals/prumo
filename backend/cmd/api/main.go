@@ -23,6 +23,7 @@ import (
 
 	authpkg "prumo/internal/auth"
 	"prumo/internal/config"
+	dbpkg "prumo/internal/db"
 	"prumo/internal/graph"
 )
 
@@ -43,16 +44,17 @@ func main() {
 			"and set API_DATABASE_URL to the prumo_app role before this reaches anything but a scratch local db.")
 	}
 
-	pool, err := pgxpool.New(ctx, cfg.APIDatabaseURL)
+	rawPool, err := pgxpool.New(ctx, cfg.APIDatabaseURL)
 	if err != nil {
 		logger.Error("db connect", "err", err)
 		os.Exit(1)
 	}
-	defer pool.Close()
+	defer rawPool.Close()
+	pool := &dbpkg.Pool{Pool: rawPool}
 
 	// The api inserts jobs (requestSync, manual corrections) but never
 	// registers workers or starts polling — that is cmd/worker's job.
-	riverClient, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{})
+	riverClient, err := river.NewClient[pgx.Tx](riverpgxv5.New(rawPool), &river.Config{})
 	if err != nil {
 		logger.Error("river client", "err", err)
 		os.Exit(1)
@@ -63,7 +65,7 @@ func main() {
 		logger.Error("auth verifier", "err", err)
 		os.Exit(1)
 	}
-	resolver := authpkg.NewPostgresUserResolver(pool)
+	resolver := authpkg.NewPostgresUserResolver(rawPool)
 
 	gqlSrv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{
 		Resolvers: &graph.Resolver{Pool: pool, River: riverClient},

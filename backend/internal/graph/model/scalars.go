@@ -3,6 +3,7 @@
 package model
 
 import (
+	"database/sql/driver"
 	"fmt"
 	"io"
 	"strconv"
@@ -61,6 +62,25 @@ func (d *Date) UnmarshalGQL(v any) error {
 	return nil
 }
 
+// Scan/Value make Date usable directly as a pgx scan destination/query arg —
+// `date`/`timestamptz` columns come back from Postgres as time.Time, which
+// pgx hands to Scan since time.Time itself doesn't implement sql.Scanner.
+func (d *Date) Scan(src any) error {
+	switch v := src.(type) {
+	case time.Time:
+		d.Time = v
+		return nil
+	case nil:
+		return nil
+	default:
+		return fmt.Errorf("model: cannot scan %T into Date", src)
+	}
+}
+
+func (d Date) Value() (driver.Value, error) {
+	return d.Time, nil
+}
+
 // Month is a calendar month serialized as YYYY-MM, always treated as the
 // first day of that month in storage.
 type Month struct {
@@ -84,4 +104,22 @@ func (m *Month) UnmarshalGQL(v any) error {
 	}
 	m.Time = t
 	return nil
+}
+
+// Scan/Value — see the note on Date.Scan; months are stored as the first
+// day of the month (a `date` column), same underlying Postgres type.
+func (m *Month) Scan(src any) error {
+	switch v := src.(type) {
+	case time.Time:
+		m.Time = v
+		return nil
+	case nil:
+		return nil
+	default:
+		return fmt.Errorf("model: cannot scan %T into Month", src)
+	}
+}
+
+func (m Month) Value() (driver.Value, error) {
+	return m.Time, nil
 }
