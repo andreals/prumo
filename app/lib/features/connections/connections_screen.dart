@@ -10,6 +10,7 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/theme_aware.dart';
 import '../../data/models/connections_models.dart';
 import '../../data/providers.dart';
+import '../import/import_sheet.dart';
 
 const _pluggyUrl = 'https://meu.pluggy.ai';
 
@@ -71,7 +72,14 @@ class _ConnectionsContent extends StatelessWidget {
           _MemberCard(member: member),
           const SizedBox(height: 16),
         ],
-        _FileImportsCard(imports: data.fileImports),
+        _FileImportsCard(
+          imports: data.fileImports,
+          accounts: data.members
+              .expand((m) => m.banks)
+              .map((b) => b.institutionName)
+              .toSet()
+              .toList(),
+        ),
         const SizedBox(height: 16),
         const PrimaryButton(
             label: 'Conectar nova instituição', onPressed: _openPluggy),
@@ -170,8 +178,9 @@ class _BankRow extends StatelessWidget {
 }
 
 class _FileImportsCard extends StatelessWidget {
-  const _FileImportsCard({required this.imports});
+  const _FileImportsCard({required this.imports, required this.accounts});
   final List<FileImport> imports;
+  final List<String> accounts;
 
   @override
   Widget build(BuildContext context) {
@@ -218,11 +227,7 @@ class _FileImportsCard extends StatelessWidget {
             width: double.infinity,
             height: 44,
             child: OutlinedButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text(
-                        'Ainda não está no design (SPEC.md § Em aberto).')),
-              ),
+              onPressed: () => showImportSheet(context, accounts: accounts),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
                 backgroundColor: AppColors.background,

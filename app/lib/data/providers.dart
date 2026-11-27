@@ -8,11 +8,13 @@ import 'models/budget_models.dart';
 import 'models/card_models.dart';
 import 'models/connections_models.dart';
 import 'models/home_models.dart';
+import 'models/notification_models.dart';
 import 'models/review_models.dart';
 import 'repositories/budgets_repository.dart';
 import 'repositories/cards_repository.dart';
 import 'repositories/connections_repository.dart';
 import 'repositories/home_repository.dart';
+import 'repositories/notifications_repository.dart';
 import 'repositories/transactions_repository.dart';
 
 final homeRepositoryProvider =
@@ -25,6 +27,8 @@ final budgetsRepositoryProvider =
     Provider<BudgetsRepository>((ref) => FakeBudgetsRepository());
 final connectionsRepositoryProvider =
     Provider<ConnectionsRepository>((ref) => FakeConnectionsRepository());
+final notificationsRepositoryProvider =
+    Provider<NotificationsRepository>((ref) => FakeNotificationsRepository());
 
 DateTime _currentMonth() {
   final now = DateTime.now();
@@ -37,7 +41,7 @@ final homeDataProvider = FutureProvider<HomeData>((ref) {
 
 final transactionsQueryProvider =
     FutureProvider<TransactionsQueryResult>((ref) {
-  return ref.watch(transactionsRepositoryProvider).fetchNeedsReview();
+  return ref.watch(transactionsRepositoryProvider).fetchTransactions();
 });
 
 final cardsListProvider = FutureProvider<List<CardSummary>>((ref) {
@@ -62,4 +66,8 @@ final budgetsDataProvider = FutureProvider<BudgetsData>((ref) {
 
 final connectionsDataProvider = FutureProvider<ConnectionsData>((ref) {
   return ref.watch(connectionsRepositoryProvider).fetchConnections();
+});
+
+final notificationsProvider = FutureProvider<List<AppNotification>>((ref) {
+  return ref.watch(notificationsRepositoryProvider).fetchNotifications();
 });

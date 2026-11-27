@@ -10,6 +10,9 @@ import '../../core/widgets/money.dart';
 import '../../core/widgets/theme_aware.dart';
 import '../../core/widgets/transaction_line.dart';
 import '../../data/providers.dart';
+import '../import/import_sheet.dart';
+import 'filter_controller.dart';
+import 'filters_sheet.dart';
 import 'review_controller.dart';
 
 class TransactionsScreen extends ConsumerWidget {
@@ -20,6 +23,7 @@ class TransactionsScreen extends ConsumerWidget {
     final dataAsync = ref.watch(transactionsQueryProvider);
     final ui = ref.watch(reviewControllerProvider);
     final controller = ref.read(reviewControllerProvider.notifier);
+    final filter = ref.watch(transactionFilterProvider);
 
     return ThemeAware(
       builder: (context) => Scaffold(
@@ -29,9 +33,12 @@ class TransactionsScreen extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, _) => Center(child: Text('Erro ao carregar: $err')),
             data: (data) {
-              final rows = buildReviewRows(data.items, ui);
+              final reviewItems =
+                  data.items.where((t) => t.needsReview).toList();
+              final rows = buildReviewRows(reviewItems, ui);
               final pendingCount =
-                  data.items.where((t) => !ui.done.contains(t.id)).length;
+                  reviewItems.where((t) => !ui.done.contains(t.id)).length;
+              final allItems = applyTransactionFilters(data.items, filter);
 
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -42,7 +49,7 @@ class TransactionsScreen extends ConsumerWidget {
                       Text('Transações', style: AppTextStyles.screenTitle()),
                       OutlinedButton.icon(
                         onPressed: () =>
-                            _notYetImplemented(context, 'Importar OFX/CSV'),
+                            showImportSheet(context, accounts: data.banks),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.text,
                           side: BorderSide(color: AppColors.borderControl),
@@ -61,9 +68,10 @@ class TransactionsScreen extends ConsumerWidget {
                   Row(
                     children: [
                       FilterPill(
-                          label: 'Para revisar · $pendingCount',
-                          selected: ui.tab == ReviewTab.review,
-                          onTap: controller.showReview),
+                        label: 'Para revisar · $pendingCount',
+                        selected: ui.tab == ReviewTab.review,
+                        onTap: controller.showReview,
+                      ),
                       const SizedBox(width: 8),
                       FilterPill(
                           label: 'Todas',
@@ -71,9 +79,13 @@ class TransactionsScreen extends ConsumerWidget {
                           onTap: controller.showAll),
                       const SizedBox(width: 8),
                       FilterPill(
-                          label: 'Filtros',
-                          selected: false,
-                          onTap: () => _notYetImplemented(context, 'Filtros')),
+                        label: filter.activeCount == 0
+                            ? 'Filtros'
+                            : 'Filtros · ${filter.activeCount}',
+                        selected: filter.activeCount > 0,
+                        onTap: () => showFiltersSheet(context,
+                            categories: data.categories, banks: data.banks),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -83,13 +95,30 @@ class TransactionsScreen extends ConsumerWidget {
                       style: AppTextStyles.secondary().copyWith(height: 1.45),
                     ),
                     const SizedBox(height: 16),
-                  ],
-                  for (final row in rows) ...[
-                    _ReviewCard(
-                        row: row,
-                        categories: data.categories,
-                        controller: controller),
-                    const SizedBox(height: 12),
+                    for (final row in rows) ...[
+                      _ReviewCard(
+                          row: row,
+                          categories: data.categories,
+                          controller: controller),
+                      const SizedBox(height: 12),
+                    ],
+                  ] else ...[
+                    if (allItems.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: Text('Nenhuma transação com esses filtros.',
+                            style: AppTextStyles.secondary()),
+                      ),
+                    for (final t in allItems)
+                      TransactionLine(
+                        initials: t.initials,
+                        name: t.name,
+                        meta: '${t.displayCategory} · ${t.meta}',
+                        amount: formatSignedCents(t.amountCents),
+                        amountColor: t.amountCents > 0
+                            ? AppColors.accent
+                            : AppColors.text,
+                      ),
                   ],
                 ],
               );
@@ -97,14 +126,6 @@ class TransactionsScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  void _notYetImplemented(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content:
-              Text('$feature ainda não está no design (SPEC.md § Em aberto).')),
     );
   }
 }
@@ -186,9 +207,11 @@ class _ReviewCard extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text('Confirmar ${row.chosenCategory}',
-                    style: AppTextStyles.secondary14(
-                        color: Colors.white, weight: FontWeight.w600)),
+                child: Text(
+                  'Confirmar ${row.chosenCategory}',
+                  style: AppTextStyles.secondary14(
+                      color: Colors.white, weight: FontWeight.w600),
+                ),
               ),
             ),
           ] else if (row.isDone) ...[

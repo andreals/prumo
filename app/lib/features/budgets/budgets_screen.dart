@@ -11,6 +11,7 @@ import '../../core/widgets/money.dart';
 import '../../core/widgets/theme_aware.dart';
 import '../../data/models/budget_models.dart';
 import '../../data/providers.dart';
+import 'new_budget_category_sheet.dart';
 
 class BudgetsScreen extends ConsumerWidget {
   const BudgetsScreen({super.key});
@@ -34,12 +35,12 @@ class BudgetsScreen extends ConsumerWidget {
   }
 }
 
-class _BudgetsContent extends StatelessWidget {
+class _BudgetsContent extends ConsumerWidget {
   const _BudgetsContent({required this.data});
   final BudgetsData data;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final overLimit = data.firstOverLimit;
 
     return ListView(
@@ -97,11 +98,7 @@ class _BudgetsContent extends StatelessWidget {
         const SizedBox(height: 16),
         DashedBorderButton(
           label: '+ Nova categoria no orçamento',
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Ainda não está no design (SPEC.md § Em aberto).')),
-          ),
+          onPressed: () => showNewBudgetCategorySheet(context, ref),
         ),
       ],
     );

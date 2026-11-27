@@ -71,7 +71,7 @@ List<ReviewRowView> buildReviewRows(
   final rows = <ReviewRowView>[];
   for (var i = 0; i < items.length; i++) {
     final t = items[i];
-    final chosen = ui.picks[t.id] ?? t.suggestedCategory;
+    final chosen = ui.picks[t.id] ?? t.displayCategory;
     final isDone = ui.done.contains(t.id);
     final firstOpen = pending.isNotEmpty && pending.first.id == t.id;
     final isOpen = !isDone &&

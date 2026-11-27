@@ -90,10 +90,10 @@ class _Header extends StatelessWidget {
               onPressed: () => AppColors.setDark(!AppColors.isDark),
             ),
             const SizedBox(width: 10),
-            const _CircleIconButton(
+            _CircleIconButton(
               tooltip: 'Notificações',
               icon: Icons.notifications_outlined,
-              onPressed: _noop,
+              onPressed: () => context.push('/notifications'),
             ),
           ],
         ),
@@ -101,8 +101,6 @@ class _Header extends StatelessWidget {
     );
   }
 }
-
-void _noop() {}
 
 /// The 44x44 round icon button from the design's notification bell,
 /// generalized so the theme toggle next to it can reuse the same chrome.

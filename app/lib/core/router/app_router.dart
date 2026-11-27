@@ -7,6 +7,7 @@ import '../../features/budgets/budgets_screen.dart';
 import '../../features/cards/cards_screen.dart';
 import '../../features/connections/connections_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
 import '../auth/auth_controller.dart';
 import 'app_shell.dart';
@@ -35,6 +36,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/connections',
           builder: (context, state) => const ConnectionsScreen()),
+      GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const NotificationsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
