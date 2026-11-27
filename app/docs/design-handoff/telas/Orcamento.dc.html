@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Orçamento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B6E55;text-decoration:none}a:hover{color:#08523F}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F6F3;font-family:Inter,system-ui,sans-serif;color:#15181B;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <div style="flex:1;overflow:auto;padding:24px 20px 96px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:22px;font-weight:700">Orçamento</span>
+      <span style="font-size:13px;color:#5B6168">Novembro · faltam 3 dias</span>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E6E1;border-radius:20px;padding:18px;display:flex;align-items:center;gap:18px">
+      <svg width="96" height="96" viewBox="0 0 36 36" role="img" aria-label="{{totalPct}} do orçamento usado">
+        <circle cx="18" cy="18" r="15.9" fill="none" stroke="#ECEEEA" stroke-width="3.4"/>
+        <circle cx="18" cy="18" r="15.9" fill="none" stroke="#0B6E55" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="{{dash}}" transform="rotate(-90 18 18)"/>
+        <text x="18" y="20.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="#15181B" font-family="Inter,sans-serif">{{totalPct}}</text>
+      </svg>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:13px;color:#5B6168">Gasto até agora</span>
+        <span style="font-size:24px;font-weight:700">{{spentLabel}}</span>
+        <span style="font-size:13px;color:#5B6168">de {{limitLabel}} planejados</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;background:#FDECEA;border:1px solid #F4C7C1;border-radius:14px;padding:12px 14px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+      <span style="font-size:13px;line-height:1.4">Restaurantes passou do limite em R$ 120. Vocês recebem o alerta em 80% e em 100%.</span>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E6E1;border-radius:16px;padding:4px 16px;display:flex;flex-direction:column">
+      <sc-for list="{{rows}}" as="b" hint-placeholder-count="6">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid #EEF0EC">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="font-size:15px;font-weight:500">{{b.name}}</span>
+            <span style="font-size:13px;color:{{b.labelColor}};font-weight:{{b.weight}}">{{b.label}}</span>
+          </div>
+          <div style="height:8px;border-radius:4px;background:#ECEEEA;overflow:hidden"><div style="height:8px;border-radius:4px;width:{{b.pct}};background:{{b.color}}"></div></div>
+          <span style="font-size:12px;color:#5B6168">{{b.left}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <button style="height:48px;border-radius:14px;border:1px dashed #9AA19A;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#15181B;cursor:pointer">+ Nova categoria no orçamento</button>
+  </div>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;height:76px;background:#FFFFFF;border-top:1px solid #E4E6E1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:8px;box-sizing:border-box">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#5B6168"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>Início</a>
+    <a href="Transacoes.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#5B6168"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Transações</a>
+    <a href="Cartao.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#5B6168"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Cartões</a>
+    <a href="Orcamento.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:#0B6E55"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>Orçamento</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR');
+    const data = [
+      ['Mercado', 1840, 2200], ['Restaurantes', 1020, 900], ['Transporte', 410, 800],
+      ['Casa', 690, 1000], ['Filha', 820, 1200], ['Lazer', 260, 600], ['Saúde', 180, 500]
+    ];
+    const rows = data.map(([name, s, l]) => {
+      const p = s / l;
+      const color = p >= 1 ? '#B42318' : p >= 0.8 ? '#B85C12' : '#0B6E55';
+      return {
+        name,
+        label: brl(s) + ' de ' + brl(l),
+        pct: Math.min(100, Math.round(p * 100)) + '%',
+        color,
+        labelColor: p >= 0.8 ? color : '#5B6168',
+        weight: p >= 0.8 ? 600 : 400,
+        left: p >= 1 ? 'Passou ' + brl(s - l) : 'Sobram ' + brl(l - s)
+      };
+    });
+    const spent = data.reduce((a, d) => a + d[1], 0);
+    const limit = data.reduce((a, d) => a + d[2], 0);
+    const pct = Math.round((spent / limit) * 100);
+    return { rows, spentLabel: brl(spent), limitLabel: brl(limit), totalPct: pct + '%', dash: pct + ' 100' };
+  }
+}
+</script>
+</body>
+</html>

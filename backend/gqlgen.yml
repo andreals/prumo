@@ -1,0 +1,30 @@
+schema:
+  - internal/graph/schema.graphqls
+
+exec:
+  filename: internal/graph/generated.go
+  package: graph
+
+model:
+  filename: internal/graph/models_gen.go
+  package: graph
+
+resolver:
+  layout: single-file
+  filename: internal/graph/resolver.go
+  package: graph
+  type: Resolver
+
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+  Cents:
+    model:
+      - prumo/internal/graph/model.Cents
+  Date:
+    model:
+      - prumo/internal/graph/model.Date
+  Month:
+    model:
+      - prumo/internal/graph/model.Month

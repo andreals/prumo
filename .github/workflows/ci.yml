@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: prumo
+          POSTGRES_PASSWORD: prumo
+          POSTGRES_DB: prumo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U prumo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: backend/go.sum
+
+      - run: go build ./...
+      - run: go vet ./...
+      - name: gofmt
+        run: |
+          fmt_out="$(gofmt -l .)"
+          if [ -n "$fmt_out" ]; then
+            echo "$fmt_out"
+            exit 1
+          fi
+      - name: migrate
+        run: make migrate-up river-migrate-up
+        env:
+          DATABASE_URL: postgres://prumo:prumo@localhost:5432/prumo?sslmode=disable
+      - run: go test ./...
+        env:
+          DATABASE_URL: postgres://prumo:prumo@localhost:5432/prumo?sslmode=disable
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.13.9"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

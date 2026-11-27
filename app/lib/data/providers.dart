@@ -1,0 +1,65 @@
+// Wires every screen to its *Fake* repository. Swapping to the real GraphQL
+// API later means adding a GraphQL-backed implementation of each abstract
+// repository and changing only the `Provider<XRepository>` line below — the
+// screens never construct a repository themselves.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'models/budget_models.dart';
+import 'models/card_models.dart';
+import 'models/connections_models.dart';
+import 'models/home_models.dart';
+import 'models/review_models.dart';
+import 'repositories/budgets_repository.dart';
+import 'repositories/cards_repository.dart';
+import 'repositories/connections_repository.dart';
+import 'repositories/home_repository.dart';
+import 'repositories/transactions_repository.dart';
+
+final homeRepositoryProvider =
+    Provider<HomeRepository>((ref) => FakeHomeRepository());
+final transactionsRepositoryProvider =
+    Provider<TransactionsRepository>((ref) => FakeTransactionsRepository());
+final cardsRepositoryProvider =
+    Provider<CardsRepository>((ref) => FakeCardsRepository());
+final budgetsRepositoryProvider =
+    Provider<BudgetsRepository>((ref) => FakeBudgetsRepository());
+final connectionsRepositoryProvider =
+    Provider<ConnectionsRepository>((ref) => FakeConnectionsRepository());
+
+DateTime _currentMonth() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month);
+}
+
+final homeDataProvider = FutureProvider<HomeData>((ref) {
+  return ref.watch(homeRepositoryProvider).fetchHome(_currentMonth());
+});
+
+final transactionsQueryProvider =
+    FutureProvider<TransactionsQueryResult>((ref) {
+  return ref.watch(transactionsRepositoryProvider).fetchNeedsReview();
+});
+
+final cardsListProvider = FutureProvider<List<CardSummary>>((ref) {
+  return ref.watch(cardsRepositoryProvider).fetchCards();
+});
+
+/// Which card is selected on the Cartões screen — defaults to the first one
+/// once `cardsListProvider` resolves (set by the screen, not here).
+final selectedCardIdProvider = StateProvider<String?>((ref) => null);
+
+final cardBillProvider = FutureProvider.autoDispose<CardBill>((ref) async {
+  final cards = await ref.watch(cardsListProvider.future);
+  final selected = ref.watch(selectedCardIdProvider) ?? cards.first.id;
+  return ref
+      .watch(cardsRepositoryProvider)
+      .fetchBill(selected, _currentMonth());
+});
+
+final budgetsDataProvider = FutureProvider<BudgetsData>((ref) {
+  return ref.watch(budgetsRepositoryProvider).fetchBudgets(_currentMonth());
+});
+
+final connectionsDataProvider = FutureProvider<ConnectionsData>((ref) {
+  return ref.watch(connectionsRepositoryProvider).fetchConnections();
+});

@@ -1,0 +1,224 @@
+scalar Cents
+scalar Date # YYYY-MM-DD
+scalar Month # YYYY-MM
+
+type User {
+  id: ID!
+  email: String!
+  householdId: ID!
+}
+
+type Household {
+  id: ID!
+  name: String!
+}
+
+enum ConnectionProvider {
+  PLUGGY
+  FILE
+  MANUAL
+}
+
+enum ConnectionStatus {
+  OK
+  EXPIRED
+  ERROR
+}
+
+type Connection {
+  id: ID!
+  provider: ConnectionProvider!
+  status: ConnectionStatus!
+  lastSyncedAt: String
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+}
+
+type Account {
+  id: ID!
+  type: AccountType!
+  institution: String!
+  name: String!
+  balanceCents: Cents!
+  isPrivate: Boolean!
+}
+
+type CreditCard {
+  account: Account!
+  limitCents: Cents!
+  closingDay: Int!
+  dueDay: Int!
+  brand: String
+}
+
+enum BillStatus {
+  OPEN
+  CLOSED
+  PAID
+}
+
+type Bill {
+  id: ID!
+  card: CreditCard!
+  refMonth: Month!
+  closingDate: Date!
+  dueDate: Date!
+  totalCents: Cents!
+  status: BillStatus!
+  installments: [Transaction!]!
+}
+
+type Category {
+  id: ID!
+  parentId: ID
+  name: String!
+  icon: String
+  kind: String! # expense | income | transfer
+}
+
+type Rule {
+  id: ID!
+  matchType: String!
+  matchValue: String!
+  category: Category!
+  priority: Int!
+  createdFrom: String! # manual | learned
+}
+
+enum CategoryMethod {
+  RULE
+  MERCHANT
+  PROVIDER
+  LLM
+  MANUAL
+}
+
+type Transaction {
+  id: ID!
+  account: Account!
+  date: Date!
+  amountCents: Cents!
+  descriptionRaw: String!
+  descriptionClean: String
+  merchantName: String
+  category: Category
+  categoryMethod: CategoryMethod
+  needsReview: Boolean!
+  isTransfer: Boolean!
+  installmentN: Int
+  installmentTotal: Int
+}
+
+type TransactionEdge {
+  cursor: String!
+  node: Transaction!
+}
+
+type TransactionConnection {
+  edges: [TransactionEdge!]!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+input TransactionFilter {
+  accountId: ID
+  categoryId: ID
+  from: Date
+  to: Date
+  needsReview: Boolean
+}
+
+type Budget {
+  id: ID!
+  category: Category!
+  month: Month!
+  limitCents: Cents!
+  spentCents: Cents!
+}
+
+type MonthSummary {
+  month: Month!
+  topCategories: [CategorySpend!]!
+  variationVsPreviousMonthPct: Float
+  biggestExpenses: [Transaction!]!
+}
+
+type CategorySpend {
+  category: Category!
+  spentCents: Cents!
+}
+
+type HomeView {
+  month: Month!
+  consolidatedBalanceCents: Cents!
+  openBills: [Bill!]!
+  topBudgets: [Budget!]!
+  recentTransactions: [Transaction!]!
+}
+
+type UploadTarget {
+  url: String!
+  objectPath: String!
+}
+
+input CreateTransactionInput {
+  accountId: ID!
+  date: Date!
+  amountCents: Cents!
+  description: String!
+  categoryId: ID
+}
+
+input UpsertBudgetInput {
+  id: ID
+  categoryId: ID!
+  month: Month!
+  limitCents: Cents!
+}
+
+input UpsertRuleInput {
+  id: ID
+  matchType: String!
+  matchValue: String! # JSON-encoded
+  categoryId: ID!
+  priority: Int
+}
+
+input UpsertCategoryInput {
+  id: ID
+  parentId: ID
+  name: String!
+  icon: String
+  kind: String!
+}
+
+type Query {
+  health: String!
+  me: User!
+  home(month: Month!): HomeView!
+  transactions(filter: TransactionFilter, after: String, first: Int): TransactionConnection!
+  cards: [CreditCard!]!
+  bill(cardId: ID!, month: Month!): Bill
+  budgets(month: Month!): [Budget!]!
+  monthSummary(month: Month!): MonthSummary
+  connections: [Connection!]!
+}
+
+type Mutation {
+  categorize(txId: ID!, categoryId: ID!, createRule: Boolean): Transaction!
+  markReviewed(txIds: [ID!]!): Boolean!
+  createTransaction(input: CreateTransactionInput!): Transaction!
+  uploadUrl(accountId: ID!, format: String!): UploadTarget!
+  requestSync(connectionId: ID): Boolean!
+  upsertBudget(input: UpsertBudgetInput!): Budget!
+  upsertRule(input: UpsertRuleInput!): Rule!
+  upsertCategory(input: UpsertCategoryInput!): Category!
+}

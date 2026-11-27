@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: prumo
+      POSTGRES_PASSWORD: prumo
+      POSTGRES_DB: prumo
+    ports:
+      - "5433:5432"
+    volumes:
+      - prumo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prumo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  prumo_postgres_data:
